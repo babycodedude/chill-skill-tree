@@ -1,0 +1,295 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Chill 技能樹：歌手 × 吉他手</title>
+  <style>
+    :root{--bg:#0c0c12;--card:#1c1c2a;--muted:#aab;--accent:#8fb3ff;--locked:#2a2a2a;--border:#444}
+    *{box-sizing:border-box}
+    body{margin:0;background:var(--bg);color:#eee;font-family:-apple-system,BlinkMacSystemFont,"PingFang TC","Hiragino Sans","Segoe UI",Roboto,Helvetica,Arial}
+    header{display:flex;align-items:center;gap:10px;justify-content:center;padding:16px 12px;flex-wrap:wrap}
+    h1{margin:0;font-size:22px}
+    .controls{display:flex;gap:8px}
+    button{appearance:none;border:1px solid #ffffff1f;background:#ffffff12;color:#eee;border-radius:10px;padding:8px 12px;font-size:13px;cursor:pointer}
+    button:hover{background:#ffffff22}
+    #points{font-size:15px;color:#fff;background:#ffffff12;border:1px solid #ffffff1f;border-radius:10px;padding:8px 12px}
+
+    .tree{display:flex;justify-content:center;gap:24px;padding:20px;overflow:auto}
+    .node{position:relative;text-align:center;margin:12px;padding:12px;border-radius:14px;background:var(--card);border:1px solid var(--border);min-width:140px;cursor:pointer;transition:.2s}
+    .node:hover:not(.locked){transform:translateY(-2px);background:#23233a}
+    .node.locked{background:var(--locked);border-color:#333;opacity:.6;cursor:not-allowed}
+    .label{font-size:15px;font-weight:700}
+    .desc{font-size:12px;color:var(--muted);margin-top:6px}
+    .children{display:flex;justify-content:center;gap:14px;margin-top:18px}
+
+    .badge{display:inline-block;margin-top:6px;padding:2px 8px;border-radius:999px;border:1px solid #ffffff28;background:#ffffff14;font-size:11px}
+    .picked{border-color:var(--accent)!important;box-shadow:0 0 0 1px #000 inset}
+
+    .challenge-box{margin-top:10px;text-align:left;background:#ffffff08;border:1px dashed #ffffff2a;border-radius:10px;padding:8px}
+    .challenge-title{display:flex;align-items:center;justify-content:space-between;font-size:12px;color:#cfe}
+    .challenge-list{margin:6px 0 0 0;padding-left:18px;font-size:12px;color:#ddd}
+    .challenge-list li.done{text-decoration:line-through;color:#9ab}
+    .challenge-actions{display:flex;gap:6px;margin-top:6px}
+    .challenge-actions button{font-size:12px;padding:6px 8px}
+    .footer-hint{color:#9aa;text-align:center;font-size:12px;margin:8px 0 14px}
+  </style>
+</head>
+<body>
+  <header>
+    <h1>Chill 技能樹 — 歌手 × 吉他手</h1>
+    <div id="points">可用技能點數：<span id="points-val">5</span></div>
+    <div class="controls">
+      <button id="reset">重置</button>
+      <button id="export">匯出進度</button>
+      <button id="import">匯入進度</button>
+    </div>
+  </header>
+
+  <div class="tree">
+    <div class="node" id="root">
+      <div class="label">Chill 新手</div>
+      <div class="desc">選一條主職開始你的慵懶之路</div>
+      <div class="children">
+        <div class="node locked" data-parent="root" data-key="歌手">
+          <div class="label">Chill 歌手</div>
+          <div class="desc">呼吸 × 氛圍 × 即興</div>
+          <div class="children">
+            <div class="node locked" data-parent="歌手" data-key="呼吸控制">
+              <div class="label">呼吸控制</div>
+              <div class="desc">橫膈膜支撐、長音穩定</div>
+            </div>
+            <div class="node locked" data-parent="歌手" data-key="慵懶咬字">
+              <div class="label">慵懶咬字</div>
+              <div class="desc">輕鬆口型、貼拍呼吸</div>
+            </div>
+            <div class="node locked" data-parent="歌手" data-key="即興哼唱">
+              <div class="label">即興哼唱</div>
+              <div class="desc">嗚那那～ 無詞旋律</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="node locked" data-parent="root" data-key="吉他手">
+          <div class="label">Chill 吉他手</div>
+          <div class="desc">lo‑fi × 分解 × 律動</div>
+          <div class="children">
+            <div class="node locked" data-parent="吉他手" data-key="分解和弦">
+              <div class="label">分解和弦</div>
+              <div class="desc">乾淨斷音與流暢撥弦</div>
+            </div>
+            <div class="node locked" data-parent="吉他手" data-key="LoFi 刮弦">
+              <div class="label">Lo‑Fi 刮弦</div>
+              <div class="desc">砂噪氛圍、慵懶律動</div>
+            </div>
+            <div class="node locked" data-parent="吉他手" data-key="懶懶節奏">
+              <div class="label">懶懶節奏</div>
+              <div class="desc">微微滯後的 pocket</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="footer-hint">提示：先點「Chill 新手」花 1 點職業點，選擇歌手或吉他手；學會技能後可開啟「超廢挑戰」。進度會自動存到本機。</div>
+
+<script>
+(function(){
+  const $ = s=>document.querySelector(s);
+  const $$ = s=>document.querySelectorAll(s);
+  const LS_KEY='chill-skill-progress-v1';
+
+  let points = 5;
+  const pointsVal = $('#points-val');
+  const root = $('#root');
+  const resetBtn=$('#reset');
+  const exportBtn=$('#export');
+  const importBtn=$('#import');
+
+  // 每個技能對應一份「超廢挑戰」清單
+  const CHALLENGES = {
+    '呼吸控制':[
+      '連續打 10 次哈欠但不流眼淚。',
+      '一次呼氣唸完「我超 chill 但其實很緊張」。',
+      '用鼻子唱 30 秒的「Do Re Mi」。',
+      '吹一口氣讓便利貼黏在牆上 10 秒。'
+    ],
+    '慵懶咬字':[
+      '把「超級霹靂無敵可愛的葡萄柚」念 5 遍不咬到舌頭。',
+      '用最慵懶的語氣說出你的全名並錄下來。',
+      '唸繞口令：「黑化肥揮發發灰會花飛」。',
+      '念一段話，所有的「的」都咬成「ㄉ」。'
+    ],
+    '即興哼唱':[
+      '對著冰箱即興哼 20 秒，主題：我又餓了。',
+      '模仿烤麵包機的節奏哼旋律。',
+      '聽到環境聲音，立刻用「doot doot」學它一次。',
+      '閉眼旋轉一圈後，指到哪個東西就為它寫 1 句 hook。'
+    ],
+    '分解和弦':[
+      '整整 60 秒只用拇指彈分解（不能用其他手指）。',
+      '所有音都要「只響一下」——每顆音都做乾淨斷音。',
+      '用 3 個和弦做 1 段 16 拍分解然後記住它。',
+      '把分解和弦當成「打字」節奏，邊彈邊念今天心情。'
+    ],
+    'LoFi 刮弦':[
+      '只用手掌邊緣做 8 小節的刮弦節奏。',
+      '在任何一首歌上做「砂噪」聲，但不能吵到室友。',
+      '把節拍器調到 72，做「弱強弱休」的刮弦 4 組。',
+      '閉上眼睛，想像下雨，做 30 秒「雨聲」刮弦。'
+    ],
+    '懶懶節奏':[
+      '節拍器 80，故意晚 30ms 進拍（想像拉扯感）。',
+      '把每第 4 下打成「歪一點」，錄下來聽聽看。',
+      '跟著電影預告節奏打拍子 1 分鐘。',
+      '拿自己心跳當 metronome，跟它對齊 20 秒。'
+    ],
+    '歌手': ['今天講話只用氣音 3 句。','把「哈～」當標點，說話 1 分鐘。','對空氣說謝謝 5 次然後鞠躬。'],
+    '吉他手': ['不用撥片彈一首歌 8 小節。','把吉他當打擊樂器敲 20 秒。','調 432Hz 或降半音玩 1 首歌。']
+  };
+
+  // 狀態（已解鎖 / 已學會 / 已完成挑戰）
+  let state = load() || {points, unlocked:{root:true}, learned:{}, done:{}};
+  points = state.points ?? points;
+  updatePoints();
+
+  // 初始化鎖定狀態
+  $$('.node').forEach(n=>{
+    const key = n.dataset.key || (n.id==='root'?'root':null);
+    if(!key)return;
+    if(state.unlocked[key]) n.classList.remove('locked');
+    if(state.learned[key]) markLearned(n);
+    if(state.done[key]) ensureChallengeBox(n, key, true);
+  });
+
+  // 點擊邏輯
+  $$('.node').forEach(n=>{
+    n.addEventListener('click', (e)=>{
+      // 避免點到挑戰按鈕時觸發父節點
+      if(e.target.closest('.challenge-actions')) return;
+      const key = n.dataset.key || (n.id==='root'?'root':null);
+      if(!key) return;
+
+      // 尚未解鎖
+      if(n.classList.contains('locked')){ alert('還未解鎖喔！先學父節點。'); return; }
+
+      // 已學會 → 開挑戰盒
+      if(state.learned[key]){
+        ensureChallengeBox(n, key, false);
+        return;
+      }
+
+      // 消耗點數學會
+      if(points<=0){ alert('沒有剩餘技能點數！'); return; }
+      points--; updatePoints();
+      state.learned[key]=true; save();
+      markLearned(n);
+
+      // 解鎖子節點
+      n.querySelectorAll(':scope > .children > .node').forEach(c=>{
+        const ck = c.dataset.key; if(!ck) return; c.classList.remove('locked'); state.unlocked[ck]=true;
+      });
+
+      // 如果學的是 root → 只解鎖兩個主職
+      if(key==='root'){
+        // nothing extra; children 已解鎖
+      }
+
+      // 如果學的是主職，將另一個主職保持鎖定（需要 root 解鎖後，仍可點另一路但要花點）
+      // （這裡採開放：兩路都可學，只要你有點數）
+
+      ensureChallengeBox(n, key, false);
+    });
+  });
+
+  function markLearned(n){
+    n.classList.add('picked');
+    n.style.borderColor='var(--accent)';
+    n.style.background='#1e2a3d';
+  }
+
+  function ensureChallengeBox(n, key, reconstruct){
+    let box = n.querySelector('.challenge-box');
+    if(!box || reconstruct){
+      if(box) box.remove();
+      box = document.createElement('div');
+      box.className='challenge-box';
+      box.innerHTML = `
+        <div class="challenge-title">
+          <span>超廢挑戰 — ${key}</span>
+          <span class="badge">點「抽一個」來解鎖新挑戰</span>
+        </div>
+        <ol class="challenge-list"></ol>
+        <div class="challenge-actions">
+          <button class="draw">抽一個</button>
+          <button class="clear">清空</button>
+        </div>`;
+      n.appendChild(box);
+
+      // 綁定
+      const list = box.querySelector('.challenge-list');
+      const drawBtn = box.querySelector('.draw');
+      const clearBtn = box.querySelector('.clear');
+
+      // 還原已完成的清單
+      const doneList = state.done[key] || [];
+      doneList.forEach(txt=>{
+        const li=document.createElement('li'); li.textContent=txt; li.classList.add('done'); list.appendChild(li);
+      });
+
+      drawBtn.addEventListener('click',()=>{
+        const pool = CHALLENGES[key] || ['想一個屬於你的超廢挑戰。'];
+        const used = new Set(state.done[key]||[]);
+        const remaining = pool.filter(x=>!used.has(x));
+        const picked = remaining.length ? remaining[Math.floor(Math.random()*remaining.length)] : `沒有新的了！隨機複習：${pool[Math.floor(Math.random()*pool.length)]}`;
+        const li=document.createElement('li'); li.textContent=picked; list.appendChild(li);
+        // 記錄（若是新題目）
+        if(!used.has(picked)){
+          state.done[key]=[...(state.done[key]||[]), picked]; save();
+        }
+      });
+
+      clearBtn.addEventListener('click',()=>{
+        if(!confirm('清空這個技能的挑戰紀錄？')) return;
+        list.innerHTML=''; state.done[key]=[]; save();
+      });
+    }
+  }
+
+  function updatePoints(){ pointsVal.textContent = points; state.points = points; save(); }
+  function save(){ localStorage.setItem(LS_KEY, JSON.stringify(state)); }
+  function load(){ try{ return JSON.parse(localStorage.getItem(LS_KEY)||''); }catch(e){ return null; } }
+
+  // 先解鎖 root 兩個主職（需花點學 root 才能開始點技能）
+  unlockChildrenOf(root);
+
+  function unlockChildrenOf(n){
+    n.querySelectorAll(':scope > .children > .node').forEach(c=>{ c.classList.remove('locked'); const k=c.dataset.key; if(k) (state.unlocked[k]=true, save()); });
+  }
+
+  // 控制鈕
+  resetBtn.addEventListener('click',()=>{
+    if(!confirm('要重置整棵技能樹與挑戰紀錄嗎？')) return;
+    localStorage.removeItem(LS_KEY);
+    location.reload();
+  });
+
+  exportBtn.addEventListener('click',()=>{
+    const data = btoa(unescape(encodeURIComponent(JSON.stringify(state))));
+    prompt('複製這段字串（可用於另一台裝置匯入）：', data);
+  });
+
+  importBtn.addEventListener('click',()=>{
+    const data = prompt('貼上先前匯出的字串：');
+    if(!data) return;
+    try{
+      const obj = JSON.parse(decodeURIComponent(escape(atob(data))));
+      localStorage.setItem(LS_KEY, JSON.stringify(obj));
+      location.reload();
+    }catch(e){ alert('匯入失敗：資料格式不正確'); }
+  });
+})();
+</script>
+</body>
+</html>
